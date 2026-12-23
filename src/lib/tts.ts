@@ -19,6 +19,7 @@ const highlightClass = 'tts';
 const silenceSrc = '/silence.wav';
 const gap = 50;
 const startDelay = 100;
+const readingLine = 0.25;
 
 let state: TtsState = 'idle';
 let index = 0;
@@ -33,18 +34,18 @@ const synth = () => {
   return typeof window === 'undefined' ? null : window.speechSynthesis;
 };
 
-const getReadableBlocks = () => {
-  const container =
-    document.querySelector('article') ??
-    document.querySelector('#article-content') ??
-    document.body;
+const isReadable = (el: Element) => {
+  if (el.querySelector(blockSelector)) {
+    return false;
+  }
+  return (el.textContent?.trim().length ?? 0) > 0;
+};
 
-  return Array.from(container.querySelectorAll(blockSelector)).filter((el) => {
-    if (el.querySelector(blockSelector)) {
-      return false;
-    }
-    return (el.textContent?.trim().length ?? 0) > 0;
-  });
+const getReadableBlocks = () => {
+  const blocks = document.querySelectorAll(
+    `#article-content :is(${blockSelector})`,
+  );
+  return Array.from(blocks).filter(isReadable);
 };
 
 const clearHighlights = () => {
@@ -190,6 +191,23 @@ function start(fromIndex = 0): void {
   setTimeout(() => speakNext(mine), startDelay);
 }
 
+function blockOf(el: Element): Element | null {
+  const block = el.closest(blockSelector);
+  return block && isReadable(block) ? block : null;
+}
+
+function startAt(block: Element): void {
+  start(getReadableBlocks().indexOf(block));
+}
+
+function startInView(): void {
+  const line = window.innerHeight * readingLine;
+  const inView = getReadableBlocks().findIndex((el) => {
+    return el.getBoundingClientRect().bottom > line;
+  });
+  start(inView);
+}
+
 function pause(): void {
   if (state !== 'speaking') {
     return;
@@ -218,6 +236,10 @@ function stop(): void {
 
 function skip(delta: number): void {
   if (state === 'idle') {
+    return;
+  }
+  if (index + delta >= getReadableBlocks().length) {
+    stop();
     return;
   }
   start(index + delta);
@@ -268,5 +290,16 @@ if (typeof window !== 'undefined') {
   window.addEventListener('tts-settings-change', handleSettingsChange);
 }
 
-export { start, pause, resume, stop, setTrack, subscribe };
+export {
+  start,
+  startAt,
+  startInView,
+  blockOf,
+  pause,
+  resume,
+  stop,
+  skip,
+  setTrack,
+  subscribe,
+};
 export type { TtsState };

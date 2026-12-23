@@ -1,23 +1,24 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { defaultStore, useStore } from '../store/store';
 import { isLight } from '../lib/themes';
 import { themeFor } from '../lib/era';
 import { loadArticle, isUrl } from '../lib/load';
 import { isMedium } from '../lib/medium';
 import TOC from '../components/TOC';
+import Listen from '../components/Listen';
 import Notice from '../components/Notice';
 import Sources from '../components/Sources';
 
 const stepLabels = {
-  regular: 'Fetching the article',
-  googlebot: 'Trying as Googlebot',
-  bingbot: 'Trying as Bingbot',
-  'regular+referrer': 'Retrying with a social referrer',
-  alternates: 'Looking for feeds and Markdown',
-  wayback: 'Checking the Wayback Machine',
-  savepage: 'Requesting an archive',
-  medium: 'Unlocking via Medium',
-  syndication: 'Looking for a syndicated copy',
+  regular: 'Fetching...',
+  googlebot: 'Maybe as Googlebot...',
+  bingbot: 'Maybe as Bingbot...',
+  'regular+referrer': 'Maybe with referrer...',
+  alternates: 'Looking for alternates...',
+  wayback: 'Checking the Wayback Machine...',
+  savepage: 'Requesting an archive...',
+  medium: 'Checking via Medium...',
+  syndication: 'Looking for a syndicated copy...',
 } as const;
 
 const stepLabel = (step: string | null): string => {
@@ -61,6 +62,8 @@ export default function Home(): React.ReactElement | null {
   const [state] = useStore(defaultStore);
   const doc = state.document;
   const theme = themeFor(state.era, state.embedTheme ?? state.theme);
+  const content = doc.kind === 'loaded' ? doc.post.content : '';
+  const html = useMemo(() => ({ __html: content }), [content]);
 
   useLayoutEffect(() => {
     if (doc.kind === 'loaded') {
@@ -184,17 +187,20 @@ export default function Home(): React.ReactElement | null {
                 </a>
               </p>
             )}
-            <div
-              id="article-content"
-              lang={doc.post.lang ?? undefined}
-              dir={direction(doc.post.lang)}
-              className={`prose ${isLight(theme) ? '' : 'prose-invert'} mx-auto ${textSizeClasses[state.textSize] ?? state.textSize} ${state.lineHeight}
-                prose-headings:font-semibold
-                prose-headings:tracking-tight
-                prose-headings:block
-                prose-p:my-4`}
-              dangerouslySetInnerHTML={{ __html: doc.post.content }}
-            />
+            <div className="relative">
+              {doc.stage === 'final' && <Listen />}
+              <div
+                id="article-content"
+                lang={doc.post.lang ?? undefined}
+                dir={direction(doc.post.lang)}
+                className={`prose ${isLight(theme) ? '' : 'prose-invert'} mx-auto ${textSizeClasses[state.textSize] ?? state.textSize} ${state.lineHeight}
+                  prose-headings:font-semibold
+                  prose-headings:tracking-tight
+                  prose-headings:block
+                  prose-p:my-4`}
+                dangerouslySetInnerHTML={html}
+              />
+            </div>
             {doc.paywalled && doc.stage === 'final' && (
               <Notice
                 message="This article is behind a paywall."

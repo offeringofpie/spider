@@ -76,12 +76,6 @@ export default function Fab(): React.ReactElement | null {
   };
 
   useEffect(() => {
-    if (state.document.kind === 'loading' && state.ttsState !== 'idle') {
-      tts.stop();
-    }
-  }, [state.document.kind]);
-
-  useEffect(() => {
     if (state.document.kind !== 'loaded') {
       return;
     }
@@ -93,7 +87,7 @@ export default function Fab(): React.ReactElement | null {
     });
   }, [state.document]);
 
-  useEffect(() => tts.stop, []);
+  useEffect(() => tts.stop, [state.document]);
 
   const toggleSpeech = () => {
     switch (state.ttsState) {
@@ -180,45 +174,69 @@ export default function Fab(): React.ReactElement | null {
           </div>
         </button>
         {state.ttsState === 'idle' && (
-          <div className="flex items-center gap-1">
+          <div className="flex flex-col items-end gap-1 sm:flex-row">
             <button
-              onClick={toggleSpeech}
+              onClick={tts.startInView}
               tabIndex={menuTabIndex}
-              aria-label="Read Article Aloud"
+              aria-label="Listen from here"
               className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content hover:bg-base-300/70 rounded-full flex items-center gap-2 pl-5 pr-2 h-14 transition-all"
             >
-              <span className="text-sm font-medium">Text-to-Speech</span>
+              <span className="text-sm font-medium">Listen from here</span>
               <div className="bg-secondary/10 text-secondary rounded-full p-2">
-                <svg className="w-5 h-5" viewBox="0 0 32 32">
-                  <use href="#mic" />
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <use href="#play" />
                 </svg>
               </div>
             </button>
-            {state.era === 'none' && (
+            <div className="flex items-center gap-1">
               <button
-                onClick={() => {
-                  setState({ showSettings: true });
-                  setIsOpen(false);
-                }}
+                onClick={toggleSpeech}
                 tabIndex={menuTabIndex}
-                aria-label="Voice & speed settings"
-                title="Voice & speed settings"
-                className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content/60 hover:text-secondary hover:bg-base-300/70 rounded-full h-14 w-14 flex items-center justify-center transition-all shrink-0"
+                aria-label="Read Article Aloud"
+                className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content hover:bg-base-300/70 rounded-full flex items-center gap-2 pl-5 pr-2 h-14 transition-all"
               >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                  <use href="#controls" />
-                </svg>
+                <span className="text-sm font-medium">Text-to-Speech</span>
+                <div className="bg-secondary/10 text-secondary rounded-full p-2">
+                  <svg className="w-5 h-5" viewBox="0 0 32 32">
+                    <use href="#mic" />
+                  </svg>
+                </div>
               </button>
-            )}
+              {state.era === 'none' && (
+                <button
+                  onClick={() => {
+                    setState({ showSettings: true });
+                    setIsOpen(false);
+                  }}
+                  tabIndex={menuTabIndex}
+                  aria-label="Voice & speed settings"
+                  title="Voice & speed settings"
+                  className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content/60 hover:text-secondary hover:bg-base-300/70 rounded-full h-14 w-14 flex items-center justify-center transition-all shrink-0"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <use href="#controls" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
 
       {state.ttsState !== 'idle' && (
-        <div className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content rounded-full flex items-center gap-2 pl-5 pr-2 h-14 transition-all">
-          <span className="text-sm font-medium pr-2">
+        <div className="bg-base-300/50 backdrop-blur-xs border border-base-200 text-base-content rounded-full flex items-center gap-2 pl-2 sm:pl-5 pr-2 h-14 transition-all">
+          <span className="hidden sm:inline text-sm font-medium pr-2">
             {state.ttsState === 'paused' ? 'Paused' : 'Reading'}
           </span>
+          <button
+            onClick={() => tts.skip(-1)}
+            aria-label="Previous paragraph"
+            className="btn-circle btn-sm bg-secondary/10 text-secondary h-11 w-11 flex items-center justify-center"
+          >
+            <svg viewBox="0 0 24 24" className="w-5 h-5 -scale-x-100">
+              <use href="#skip" />
+            </svg>
+          </button>
           <button
             onClick={toggleSpeech}
             aria-label={state.ttsState === 'paused' ? 'Resume' : 'Pause'}
@@ -237,6 +255,15 @@ export default function Fab(): React.ReactElement | null {
                 <use href="#pause" />
               </svg>
             )}
+          </button>
+          <button
+            onClick={() => tts.skip(1)}
+            aria-label="Next paragraph"
+            className="btn-circle btn-sm bg-secondary/10 text-secondary h-11 w-11 flex items-center justify-center"
+          >
+            <svg viewBox="0 0 24 24" className="w-5 h-5">
+              <use href="#skip" />
+            </svg>
           </button>
           <button
             onClick={tts.stop}

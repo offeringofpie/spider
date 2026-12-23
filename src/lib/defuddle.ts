@@ -25,6 +25,10 @@ function isoDate(value: string | null | undefined): string | null {
 export async function parseWithDefuddle(html: string, sourceUrl: string) {
   try {
     const { document } = parseHTML(html);
+    document.querySelectorAll('img[resource]').forEach((img) => {
+      img.removeAttribute('resource');
+    });
+
     const result = (await Defuddle(document, sourceUrl, {
       markdown: false,
       useAsync: false,

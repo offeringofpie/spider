@@ -60,6 +60,9 @@ export default function Sprite() {
       <symbol id="pause" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
       </symbol>
+      <symbol id="skip" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+      </symbol>
       <symbol id="stop" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6 6h12v12H6z" />
       </symbol>
