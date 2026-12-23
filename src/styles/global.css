@@ -52,7 +52,8 @@ html {
   background-size: 100% max(100%, 250vh);
 }
 
-#article-content {
+#article-content,
+#ssr-article .prose {
   --tw-prose-body: var(--color-base-content);
   --tw-prose-bold: var(--color-base-content);
   --tw-prose-quotes: var(--color-base-content);
@@ -67,6 +68,14 @@ html {
   sup a {
     text-decoration-line: none;
   }
+}
+
+#ssr-article .prose {
+  --tw-prose-headings: var(--color-base-content);
+}
+
+[data-embed-theme] :is(#article-title, #ssr-article > h1) {
+  color: var(--color-primary);
 }
 
 .themed-link,

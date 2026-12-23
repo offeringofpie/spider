@@ -60,7 +60,7 @@ const textSizeClasses: Record<string, string> = {
 export default function Home(): React.ReactElement | null {
   const [state] = useStore(defaultStore);
   const doc = state.document;
-  const theme = themeFor(state.era, state.theme);
+  const theme = themeFor(state.era, state.embedTheme ?? state.theme);
 
   useLayoutEffect(() => {
     if (doc.kind === 'loaded') {

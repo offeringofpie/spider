@@ -5,6 +5,7 @@ import type {
   ParsedPost,
   ParseMeta,
 } from '../lib/types';
+import { pageEmbedTheme } from '../lib/embed';
 import { pageEra } from '../lib/era';
 import type { Era } from '../lib/era';
 
@@ -120,6 +121,7 @@ type TtsState = 'idle' | 'speaking' | 'paused';
 
 type DefaultState = {
   theme: string;
+  embedTheme: string | null;
   font: string;
   document: DocumentState;
   initialized: boolean;
@@ -134,6 +136,7 @@ type DefaultState = {
 const defaultStore = new Store<DefaultState>(
   {
     theme: 'abyss',
+    embedTheme: pageEmbedTheme(),
     font: 'font-mono',
     era: pageEra(),
     document: { kind: 'idle' },

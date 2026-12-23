@@ -1,3 +1,4 @@
+import { embedLight } from './embed';
 import { eraTheme } from './era';
 
 interface Theme {
@@ -28,6 +29,7 @@ const lightThemeList: Theme[] = [
 const lightThemes = new Set([
   ...lightThemeList.map((t) => t.value),
   eraTheme,
+  embedLight,
 ]);
 
 const isLight = (theme: string) => {

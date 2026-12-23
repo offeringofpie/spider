@@ -8,6 +8,7 @@ import {
   serverEra,
   themeFor,
 } from '../lib/era';
+import { embedThemes } from '../lib/embed';
 import '../styles/global.css';
 
 const state = defaultStore.getState();
@@ -81,8 +82,18 @@ const graph = articleNode ? [...siteGraph, articleNode] : siteGraph;
   <head>
     <script
       is:inline
-      define:vars={{ dismissedKey, eraDate, eraTheme, eraValue }}
+      define:vars={{ dismissedKey, embedThemes, eraDate, eraTheme, eraValue }}
     >
+      const embed = new URLSearchParams(location.hash.slice(1));
+      const embedTheme = embed.get('theme');
+
+      if (embedThemes.includes(embedTheme)) {
+        document.documentElement.dataset.theme = embedTheme;
+        document.documentElement.dataset.embedTheme = embedTheme;
+        document.documentElement.style.setProperty('--source-hue', embed.get('hue'));
+        history.replaceState(history.state, '', location.pathname + location.search);
+      }
+
       const today = new Date();
       const inDate =
         today.getMonth() === eraDate.month &&
@@ -191,7 +202,7 @@ const graph = articleNode ? [...siteGraph, articleNode] : siteGraph;
       function updateTheme() {
         const state = defaultStore.getState();
         const era = state.era;
-        const theme = themeFor(era, state.theme);
+        const theme = themeFor(era, state.embedTheme ?? state.theme);
         const font = state.font;
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-font', font);

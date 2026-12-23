@@ -36,7 +36,7 @@ export default function Settings() {
               <div className="flex flex-col gap-2 flex-1 h-12">
                 <div className="text-center tracking-wider">Appearance</div>
                 <div className="flex w-full h-12 *:flex-1 *:min-w-0">
-                  <ThemeSwitcher />
+                  {!state.embedTheme && <ThemeSwitcher />}
                   <FontSwitcher />
                 </div>
               </div>
