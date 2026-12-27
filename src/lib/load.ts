@@ -77,6 +77,7 @@ const adoptPayload = (): boolean => {
         citedSources: meta.citedSources ?? [],
       },
     });
+    shortenURL();
     return true;
   } catch {
     return false;
@@ -95,7 +96,39 @@ const currentQuery = (): string | null => {
   if (typeof window === 'undefined') {
     return null;
   }
-  return new URLSearchParams(window.location.search).get('q');
+
+  const { pathname, search } = window.location;
+  if (pathname !== '/') {
+    return sessionStorage.getItem(pathname);
+  }
+  return new URLSearchParams(search).get('q');
+};
+
+const shortenURL = async (): Promise<void> => {
+  const url = currentQuery();
+  if (!url) {
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/link?${new URLSearchParams({ url })}`);
+    if (!res.ok) {
+      return;
+    }
+
+    const { path } = (await res.json()) as { path: string };
+    if (currentQuery() !== url) {
+      return;
+    }
+
+    sessionStorage.setItem(path, url);
+    const address = new URL(window.location.href);
+    address.pathname = path;
+    address.searchParams.delete('q');
+    history.replaceState(history.state, '', address);
+  } catch (error) {
+    console.warn('Failed to shorten the address:', error);
+  }
 };
 
 const urlFromShare = (params: URLSearchParams): string | null => {
@@ -124,7 +157,7 @@ const applyHistory = (url: string, mode: HistoryMode): void => {
   const current = new URLSearchParams(window.location.search);
   const era =
     current.get(eraParam) === eraValue ? `&${eraParam}=${eraValue}` : '';
-  const target = `?q=${encodeURIComponent(url)}${era}`;
+  const target = `/?q=${encodeURIComponent(url)}${era}`;
   if (mode === 'push') {
     history.pushState({ q: url }, '', target);
   }
@@ -177,6 +210,9 @@ async function run(
           publish(doc);
           if (event.stage === 'final' && active.mode === 'speculative') {
             remember(url, doc);
+          }
+          if (event.stage === 'final' && active.mode === 'interactive') {
+            shortenURL();
           }
         }
       }
@@ -245,6 +281,7 @@ async function loadArticle(
   if (mode === 'interactive' && ready && !bypass) {
     warm.delete(url);
     defaultStore.setState({ document: ready });
+    shortenURL();
     window.scrollTo({ top: 0 });
     return;
   }

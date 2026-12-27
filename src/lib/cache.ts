@@ -6,10 +6,14 @@ import type { ParseAttempt, ParseResult, SourcesResult } from './types';
 const version = 'v1';
 const readTimeout = 400;
 const writeTimeout = 600;
+const linkTimeout = 3000;
 const digestLength = 22;
 const parsedStore = 'spider-parsed';
 const statsStore = 'spider-host-stats';
 const sourcesStore = 'spider-sources';
+const linksStore = 'spider-links';
+const linkLength = 12;
+const linkPattern = new RegExp(`^[0-9a-f]{${linkLength}}$`);
 
 const ttl = {
   confident: 24 * 60 * 60 * 1000,
@@ -198,6 +202,35 @@ async function writeLog(url: URL, log: AttemptLog): Promise<void> {
   await withTimeout(blobs.setJSON(key, log).catch(() => null), writeTimeout);
 }
 
+async function writeURL(url: URL): Promise<string | null> {
+  const blobs = store(linksStore);
+  if (!blobs) {
+    return null;
+  }
+
+  const id = createHash('sha256')
+    .update(url.href)
+    .digest('hex')
+    .slice(0, linkLength);
+  const write = blobs
+    .set(id, url.href)
+    .then(() => id)
+    .catch(() => null);
+  return withTimeout(write, linkTimeout);
+}
+
+async function readURL(id: string): Promise<string | null> {
+  const blobs = store(linksStore);
+  if (!blobs || !linkPattern.test(id)) {
+    return null;
+  }
+
+  return withTimeout(
+    blobs.get(id, { type: 'text' }).catch(() => null),
+    linkTimeout,
+  );
+}
+
 export {
   readResult,
   writeResult,
@@ -206,5 +239,7 @@ export {
   writeHostStats,
   readSources,
   writeSources,
+  writeURL,
+  readURL,
 };
 export type { AttemptLog, HostStats };

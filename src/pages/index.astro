@@ -111,7 +111,7 @@ const payload = article
   canonical={sourceUrl ?? Astro.url.href}
   noindex={!!q}
 >
-  <Progress client:load />
+  <Progress client:only />
   <Header client:only />
   <Translate client:only />
   <Settings client:only />

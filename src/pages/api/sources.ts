@@ -1,4 +1,5 @@
 import { lookupSources } from '../../lib/sources';
+import { articleUrl } from '../../lib/url';
 
 export const prerender = false;
 
@@ -17,15 +18,6 @@ const cacheHeaders = {
   'Netlify-CDN-Cache-Control':
     'public, durable, s-maxage=3600, stale-while-revalidate=21600',
 };
-
-function articleUrl(value: string | null): URL | null {
-  try {
-    const url = new URL(value ?? '');
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url : null;
-  } catch {
-    return null;
-  }
-}
 
 export async function GET({
   request,
