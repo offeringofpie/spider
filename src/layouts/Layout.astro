@@ -1,5 +1,5 @@
 ---
-import { defaultStore } from '../store/store';
+import { defaultStore, storageKey } from '../store/store';
 import {
   dismissedKey,
   eraDate,
@@ -14,7 +14,8 @@ import '../styles/global.css';
 const state = defaultStore.getState();
 const currentEra = serverEra(Astro.url);
 const currentTheme = themeFor(currentEra, state.theme);
-const currentFont = state.font;
+const { theme, font } = state;
+const defaults = { theme, font };
 
 const defaultImage = 'https://spider.jlopes.eu/spiderweb.jpg';
 
@@ -76,14 +77,42 @@ const graph = articleNode ? [...siteGraph, articleNode] : siteGraph;
 <html
   lang="en"
   data-theme={currentTheme}
-  data-font={currentFont}
+  data-font={font}
   data-era={currentEra === 'none' ? undefined : currentEra}
 >
   <head>
     <script
       is:inline
-      define:vars={{ dismissedKey, embedThemes, eraDate, eraTheme, eraValue }}
+      define:vars={{
+        defaults,
+        dismissedKey,
+        embedThemes,
+        eraDate,
+        eraTheme,
+        eraValue,
+        storageKey,
+      }}
     >
+      const saved = () => {
+        try {
+          return JSON.parse(localStorage.getItem(storageKey));
+        } catch {
+          return null;
+        }
+      };
+
+      const root = document.documentElement;
+      const settings = { ...defaults, ...saved() };
+      root.dataset.font = settings.font;
+
+      if (!root.dataset.era) {
+        root.dataset.theme = settings.theme;
+      }
+
+      if (window.self !== window.top) {
+        root.dataset.embedded = 'true';
+      }
+
       const embed = new URLSearchParams(location.hash.slice(1));
       const embedTheme = embed.get('theme');
 

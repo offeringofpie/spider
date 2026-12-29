@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Home from '../layouts/Home';
+import Home, { direction } from '../layouts/Home';
 import Progress from '../components/Progress';
 import Header from '../components/Header';
 import Sprite from '../components/Sprite';
@@ -8,12 +8,12 @@ import Fab from '../components/Fab';
 import Translate from '../components/Translate';
 import Settings from '../components/Settings';
 import Hero from '../components/Hero';
+import Masthead from '../components/Masthead';
+import Mirror from '../components/Mirror';
 import EraFooter from '../components/EraFooter';
 import { readResult } from '../lib/cache';
 import { drain, runParse } from '../lib/pipeline';
-import { serverEra, themeFor } from '../lib/era';
-import { isLight } from '../lib/themes';
-import { defaultStore } from '../store/store';
+import { mirror } from '../lib/load';
 import type { ParseResult } from '../lib/types';
 
 export const prerender = false;
@@ -45,6 +45,13 @@ const sourceUrl = (() => {
     return null;
   }
 })();
+
+if (!Astro.url.search) {
+  Astro.response.headers.set(
+    'Netlify-CDN-Cache-Control',
+    'public, durable, s-maxage=31536000',
+  );
+}
 
 let article: Extract<ParseResult, { kind: 'article' }> | null = null;
 
@@ -89,8 +96,8 @@ if (article) {
   description = `Clean reader view of ${q}`;
 }
 
-const ssrTheme = themeFor(serverEra(Astro.url), defaultStore.getState().theme);
-const proseTone = isLight(ssrTheme) ? '' : 'prose-invert';
+const copy = article && mirror(article.meta);
+const headings = article?.post.content.match(/<h[1-4][\s>]/gi) ?? [];
 
 const payload = article
   ? JSON.stringify({ post: article.post, meta: article.meta }).replace(
@@ -112,24 +119,50 @@ const payload = article
   noindex={!!q}
 >
   <Progress client:only />
-  <Header client:only />
+  <Header client:load />
   <Translate client:only />
   <Settings client:only />
   <Hero client:only />
+  {
+    article && (
+      <div id="ssr-hero">
+        <Masthead post={article.post} image={article.post.lead_image_url} />
+      </div>
+    )
+  }
 
   <main id="main" tabindex="-1" class="mx-auto max-w-4xl px-4 py-10">
     {
       article && (
         <div id="ssr-article" class="w-full text-base-content">
-          <h1 class="font-semibold tracking-tight text-3xl mb-6">
-            {article.post.title}
-          </h1>
+          {
+            headings.length > 1 && (
+              <details class="toc lg:hidden collapse collapse-arrow bg-base-200/50 border border-primary/20 mb-8 mt-2 max-w-2xl print:hidden">
+                <summary class="collapse-title text-base-content font-medium cursor-pointer flex items-center gap-2">
+                  <svg
+                    aria-hidden="true"
+                    class="w-5 h-5 text-primary"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 6h16M4 12h16M4 18h7"
+                    />
+                  </svg>
+                  Table of Contents
+                </summary>
+              </details>
+            )
+          }
+          {copy && <Mirror url={copy} />}
           <div
             lang={article.post.lang ?? undefined}
-            class:list={[
-              'prose mx-auto prose-xl leading-relaxed prose-headings:font-semibold prose-headings:tracking-tight prose-p:my-4 prose-a:underline prose-a:underline-offset-2',
-              proseTone,
-            ]}
+            dir={direction(article.post.lang)}
+            class="prose mx-auto prose-sm sm:prose-xl leading-relaxed prose-headings:font-semibold prose-headings:tracking-tight prose-headings:block prose-p:my-4"
             set:html={article.post.content}
           />
         </div>
@@ -155,11 +188,5 @@ const payload = article
       function () {
         return function () {};
       };
-  }
-</script>
-
-<script>
-  if (window.self !== window.top) {
-    document.documentElement.dataset.embedded = 'true';
   }
 </script>

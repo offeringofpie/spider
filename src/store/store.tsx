@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import type {
   Alternative,
   CitedSource,
@@ -11,13 +11,20 @@ import type { Era } from '../lib/era';
 
 class Store<T extends object> {
   private state: T;
+  private serverState: T;
   private subscribers: ((state: T) => void)[] = [];
   private key: string;
   private persist: (keyof T)[];
 
-  constructor(initialState: T, key: string, persist: (keyof T)[]) {
+  constructor(
+    initialState: T,
+    serverState: T,
+    key: string,
+    persist: (keyof T)[],
+  ) {
     this.key = key;
     this.persist = persist;
+    this.serverState = serverState;
     this.state = { ...initialState, ...this.readPersisted() };
   }
 
@@ -59,9 +66,13 @@ class Store<T extends object> {
     }
   }
 
-  getState(): T {
+  getState = (): T => {
     return this.state;
-  }
+  };
+
+  getServerState = (): T => {
+    return this.serverState;
+  };
 
   setState(newState: Partial<T>) {
     this.state = { ...this.state, ...newState };
@@ -69,12 +80,12 @@ class Store<T extends object> {
     this.notifySubscribers();
   }
 
-  subscribe(callback: (state: T) => void) {
+  subscribe = (callback: (state: T) => void) => {
     this.subscribers.push(callback);
     return () => {
       this.subscribers = this.subscribers.filter((cb) => cb !== callback);
     };
-  }
+  };
 
   private notifySubscribers() {
     this.subscribers.forEach((callback) => callback(this.state));
@@ -82,11 +93,11 @@ class Store<T extends object> {
 }
 
 function useStore<T extends object>(store: Store<T>) {
-  const [state, setState] = useState(store.getState());
-
-  useEffect(() => {
-    return store.subscribe((newState) => setState(newState));
-  }, [store]);
+  const state = useSyncExternalStore(
+    store.subscribe,
+    store.getState,
+    store.getServerState,
+  );
 
   return [state, store.setState.bind(store)] as const;
 }
@@ -133,23 +144,28 @@ type DefaultState = {
   era: Era;
 };
 
+const defaults: DefaultState = {
+  theme: 'abyss',
+  embedTheme: null,
+  font: 'font-mono',
+  era: 'none',
+  document: { kind: 'idle' },
+  initialized: false,
+  ttsState: 'idle',
+  showTranslateBar: false,
+  showSettings: false,
+  textSize: 'prose-xl',
+  lineHeight: 'leading-relaxed',
+};
+
+const storageKey = 'default-state';
+
 const defaultStore = new Store<DefaultState>(
-  {
-    theme: 'abyss',
-    embedTheme: pageEmbedTheme(),
-    font: 'font-mono',
-    era: pageEra(),
-    document: { kind: 'idle' },
-    initialized: false,
-    ttsState: 'idle',
-    showTranslateBar: false,
-    showSettings: false,
-    textSize: 'prose-xl',
-    lineHeight: 'leading-relaxed',
-  },
-  'default-state',
+  { ...defaults, embedTheme: pageEmbedTheme(), era: pageEra() },
+  defaults,
+  storageKey,
   ['theme', 'font', 'textSize', 'lineHeight'],
 );
 
-export { defaultStore, useStore };
+export { defaultStore, storageKey, useStore };
 export type { ParsedPost, DocumentState, LoadedDoc, DefaultState };

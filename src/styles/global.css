@@ -79,7 +79,8 @@ html {
 }
 
 .themed-link,
-#article-content a {
+#article-content a,
+#ssr-article a {
   text-decoration-color: color-mix(
     in oklch,
     currentColor var(--link-rest),
@@ -91,12 +92,11 @@ html {
   transition-property: text-decoration-color, text-decoration-thickness;
   transition-duration: 300ms;
   transition-timing-function: ease-in-out;
-}
 
-.themed-link:hover,
-#article-content a:hover {
-  text-decoration-color: currentColor;
-  text-decoration-thickness: var(--link-thickness-hover);
+  &:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: var(--link-thickness-hover);
+  }
 }
 
 .tts {

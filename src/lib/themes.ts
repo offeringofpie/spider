@@ -1,6 +1,3 @@
-import { embedLight } from './embed';
-import { eraTheme } from './era';
-
 interface Theme {
   value: string;
   label: string;
@@ -26,15 +23,5 @@ const lightThemeList: Theme[] = [
   { value: 'valentine', label: 'Valentine' },
 ];
 
-const lightThemes = new Set([
-  ...lightThemeList.map((t) => t.value),
-  eraTheme,
-  embedLight,
-]);
-
-const isLight = (theme: string) => {
-  return lightThemes.has(theme);
-};
-
-export { darkThemeList, lightThemeList, lightThemes, isLight };
+export { darkThemeList, lightThemeList };
 export type { Theme };

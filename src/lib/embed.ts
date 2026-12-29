@@ -1,5 +1,4 @@
-const embedLight = 'news-light';
-const embedThemes = [embedLight, 'news-dark'];
+const embedThemes = ['news-light', 'news-dark'];
 
 const pageEmbedTheme = (): string | null => {
   if (typeof document === 'undefined') {
@@ -8,4 +7,4 @@ const pageEmbedTheme = (): string | null => {
   return document.documentElement.dataset.embedTheme ?? null;
 };
 
-export { embedLight, embedThemes, pageEmbedTheme };
+export { embedThemes, pageEmbedTheme };

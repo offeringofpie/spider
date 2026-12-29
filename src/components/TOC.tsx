@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { scrollBehavior } from '../lib/motion';
 
 interface Heading {
@@ -11,7 +11,7 @@ export default function Toc({ htmlContent }: { htmlContent: string }) {
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [activeId, setActiveId] = useState('');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!htmlContent) {
       setHeadings([]);
       return;

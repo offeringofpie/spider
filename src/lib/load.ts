@@ -48,7 +48,7 @@ const logAttempts = (
   console.groupEnd();
 };
 
-const mirrorOf = (meta: ParseMeta): string | null => {
+const mirror = (meta: ParseMeta): string | null => {
   return meta.strategy === 'syndication' ? meta.fetchedUrl : null;
 };
 
@@ -72,7 +72,7 @@ const adoptPayload = (): boolean => {
         paywalled: meta.paywalled,
         platform: meta.platform,
         stage: 'final',
-        mirror: mirrorOf(meta),
+        mirror: mirror(meta),
         alternatives: meta.alternatives ?? [],
         citedSources: meta.citedSources ?? [],
       },
@@ -203,7 +203,7 @@ async function run(
             paywalled: event.meta.paywalled,
             platform: event.meta.platform,
             stage: event.stage,
-            mirror: mirrorOf(event.meta),
+            mirror: mirror(event.meta),
             alternatives: event.meta.alternatives ?? [],
             citedSources: event.meta.citedSources ?? [],
           };
@@ -353,6 +353,7 @@ export {
   adoptPayload,
   isUrl,
   currentQuery,
+  mirror,
   urlFromShare,
   sourcesQuery,
   fetchSources,

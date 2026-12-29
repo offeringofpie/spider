@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { defaultStore, useStore } from '../store/store';
 import {
   loadArticle,
@@ -14,17 +14,28 @@ const speculateDelay = 500;
 
 export default function Header() {
   const [state] = useStore(defaultStore);
-  const [isEmbedded, setIsEmbedded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
 
   useEffect(() => {
-    setIsEmbedded(document.documentElement.dataset.embedded === 'true');
+    const start = () => {
+      if (adoptPayload()) {
+        return;
+      }
 
-    if (adoptPayload()) return;
+      const shared = urlFromShare(new URLSearchParams(window.location.search));
+      if (shared) {
+        loadArticle(shared, { history: 'replace' });
+      }
+    };
 
-    const shared = urlFromShare(new URLSearchParams(window.location.search));
-    if (shared) loadArticle(shared, { history: 'replace' });
+    if (document.readyState !== 'loading') {
+      start();
+      return;
+    }
+
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+    return () => document.removeEventListener('DOMContentLoaded', start);
   }, []);
 
   useEffect(() => {
@@ -34,6 +45,7 @@ export default function Header() {
         loadArticle(q, { history: 'none' });
       } else {
         defaultStore.setState({ document: { kind: 'idle' } });
+        inputRef.current!.value = '';
       }
     };
 
@@ -42,7 +54,10 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    if (inputRef.current) inputRef.current.value = currentQuery() ?? '';
+    const q = currentQuery();
+    if (q) {
+      inputRef.current!.value = q;
+    }
   }, [state.document]);
 
   useEffect(() => {
@@ -93,17 +108,14 @@ export default function Header() {
     }, speculateDelay);
   }
 
-  if (isEmbedded) {
-    return null;
-  }
-
   return (
     <header
-      className={`navbar flex content-center justify-center w-full max-w-4xl mx-auto relative z-10 bg-transparent`}
+      className={`navbar flex content-center justify-center w-full max-w-4xl mx-auto relative z-10 bg-transparent in-data-embedded:hidden`}
     >
       <div className="flex w-full max-w-6xl p-2">
         <form
           onSubmit={handleSubmit}
+          action="/"
           name="submit"
           className="flex-1 flex flex-col gap-1"
         >
@@ -123,6 +135,7 @@ export default function Header() {
             <input
               type="text"
               id="url"
+              name="q"
               ref={inputRef}
               onPaste={speculate}
               onBlur={speculate}

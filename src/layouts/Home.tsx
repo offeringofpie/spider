@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { defaultStore, useStore } from '../store/store';
-import { isLight } from '../lib/themes';
-import { themeFor } from '../lib/era';
 import { loadArticle, isUrl } from '../lib/load';
 import { isMedium } from '../lib/medium';
 import TOC from '../components/TOC';
+import Mirror from '../components/Mirror';
 import Listen from '../components/Listen';
 import Notice from '../components/Notice';
 import Sources from '../components/Sources';
@@ -40,15 +39,11 @@ const rtlLanguages = new Set([
   'yi',
 ]);
 
-const direction = (lang: string | null) => {
+export const direction = (lang: string | null): 'rtl' | undefined => {
   if (!lang) {
     return undefined;
   }
   return rtlLanguages.has(lang.split('-')[0].toLowerCase()) ? 'rtl' : undefined;
-};
-
-const hostname = (url: string): string => {
-  return new URL(url).hostname.replace(/^www\./, '');
 };
 
 const textSizeClasses: Record<string, string> = {
@@ -61,7 +56,6 @@ const textSizeClasses: Record<string, string> = {
 export default function Home(): React.ReactElement | null {
   const [state] = useStore(defaultStore);
   const doc = state.document;
-  const theme = themeFor(state.era, state.embedTheme ?? state.theme);
   const content = doc.kind === 'loaded' ? doc.post.content : '';
   const html = useMemo(() => ({ __html: content }), [content]);
 
@@ -174,26 +168,14 @@ export default function Home(): React.ReactElement | null {
                   : ''}
             </span>
             <TOC htmlContent={doc.post.content} />
-            {doc.mirror && (
-              <p className="mx-auto max-w-3xl mb-6 text-sm text-base-content/70">
-                Syndicated copy via{' '}
-                <a
-                  href={doc.mirror}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="themed-link underline"
-                >
-                  {hostname(doc.mirror)}
-                </a>
-              </p>
-            )}
+            {doc.mirror && <Mirror url={doc.mirror} />}
             <div className="relative">
               {doc.stage === 'final' && <Listen />}
               <div
                 id="article-content"
                 lang={doc.post.lang ?? undefined}
                 dir={direction(doc.post.lang)}
-                className={`prose ${isLight(theme) ? '' : 'prose-invert'} mx-auto ${textSizeClasses[state.textSize] ?? state.textSize} ${state.lineHeight}
+                className={`prose mx-auto ${textSizeClasses[state.textSize] ?? state.textSize} ${state.lineHeight}
                   prose-headings:font-semibold
                   prose-headings:tracking-tight
                   prose-headings:block
